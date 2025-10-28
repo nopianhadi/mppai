@@ -5,7 +5,6 @@
 
 export const QUICK_CATEGORIES = [
   "Bagaimana cara buat KTP baru?",
-  "Apa saja syarat perpanjangan SIM?",
   "Bagaimana cara urus paspor baru?",
   "Bagaimana cara buat izin usaha mikro?",
   "Berapa biaya daftar BPJS Mandiri?",

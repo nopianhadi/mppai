@@ -437,10 +437,10 @@ export const deleteUser = async (username: string): Promise<void> => {
 };
 
 // ============================================
-// CHAT LOGS (Analytics)
+// CHAT LOGS (Analytics) - DISABLED FOR PERFORMANCE
 // ============================================
 
-export const logChatInteraction = async (
+/* export const logChatInteraction = async (
   query: string,
   serviceInquired: string,
   responseTime: number,
@@ -495,4 +495,4 @@ export const fetchChatLogs = async (days: number = 30): Promise<ChatLog[]> => {
     console.error('Error in fetchChatLogs:', error);
     throw error;
   }
-};
+}; */

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { sendMessageToChat, startChatSession } from '../services/geminiService';
 import { QUICK_CATEGORIES } from '../constants';
 import { Agency, ServiceDetails, ChatMessage } from '../types';
@@ -9,7 +10,7 @@ import { ServiceModal } from './ServiceModal';
 import { Footer } from './Footer';
 import { QuerySuggestions } from './QuerySuggestions';
 import AnimatedText from './AnimatedText';
-import { logChatInteraction } from '../services/supabaseService';
+// import { logChatInteraction } from '../services/supabaseService';
 import { getFollowUpSuggestions } from '../utils/followUpSuggestions';
 
 interface HomePageProps {
@@ -22,14 +23,16 @@ export const HomePage: React.FC<HomePageProps> = ({ agencies }) => {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
     {
       role: 'model',
-      content: "Halo! Saya asisten virtual MPP Pandeglang. Anda bisa bertanya tentang syarat, alur, atau biaya layanan. Contoh: 'syarat buat SKCK' atau 'jam buka mpp pandeglang'."
+      content: "Halo warga Pandeglang! Saya asisten virtual MPP Pandeglang yang siap membantu Anda dengan informasi layanan. Anda bisa bertanya tentang syarat, alur, atau biaya layanan. "
     }
   ]);
 
   const [selectedService, setSelectedService] = useState<ServiceDetails | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
   const [followUpSuggestions, setFollowUpSuggestions] = useState<string[]>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     startChatSession();
@@ -100,8 +103,15 @@ export const HomePage: React.FC<HomePageProps> = ({ agencies }) => {
       const suggestions = getFollowUpSuggestions(searchQuery);
       setFollowUpSuggestions(suggestions);
 
-      const serviceInquired = typeof result === 'object' ? result.namaLayanan : 'Umum';
-      logChatInteraction(searchQuery, serviceInquired, responseTime, true);
+      // Scroll ke respons terbaru setelah selesai
+      setTimeout(() => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: 'smooth' });
+        }
+      }, 150);
+
+      // const serviceInquired = typeof result === 'object' ? result.namaLayanan : 'Umum';
+      // logChatInteraction(searchQuery, serviceInquired, responseTime, true);
 
     } catch (err) {
       const responseTime = Date.now() - startTime;
@@ -112,9 +122,11 @@ export const HomePage: React.FC<HomePageProps> = ({ agencies }) => {
       });
       console.error(err);
 
-      logChatInteraction(searchQuery, 'Error', responseTime, false);
+      // logChatInteraction(searchQuery, 'Error', responseTime, false);
     } finally {
       setIsLoading(false);
+      // Jangan fokuskan textarea secara otomatis setelah respons selesai
+      // Biarkan pengguna membaca respons dengan tenang
     }
   }, [isLoading, chatHistory.length]);
 
@@ -149,6 +161,16 @@ export const HomePage: React.FC<HomePageProps> = ({ agencies }) => {
       <div className="absolute top-0 left-0 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
       <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style={{ animationDelay: '2s' }}></div>
 
+      {/* Tombol Login di atas kiri */}
+      <div className="absolute top-4 left-4 z-20">
+        <button
+          onClick={() => navigate('/login')}
+          className="px-4 py-2 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 transition-colors duration-300"
+        >
+          Login
+        </button>
+      </div>
+
       <main className="relative z-10 flex-grow flex flex-col">
         <div className="w-full text-center pt-6 sm:pt-10 md:pt-16 px-4">
           <div className="inline-block px-3 py-1.5 sm:px-4 sm:py-2 bg-blue-500 text-white rounded-full text-xs sm:text-sm font-semibold mb-2 sm:mb-3 md:mb-4 animate-fade-in-up shadow-lg">
@@ -164,7 +186,7 @@ export const HomePage: React.FC<HomePageProps> = ({ agencies }) => {
           </p>
         </div>
 
-        <div className="flex-grow flex flex-col overflow-y-auto px-4">
+        <div ref={chatContainerRef} className="flex-grow flex flex-col overflow-y-auto px-4">
           <ChatHistory messages={chatHistory} isLoading={isLoading} />
         </div>
 

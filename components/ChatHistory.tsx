@@ -1,12 +1,18 @@
-
 import React, { useEffect, useRef } from 'react';
 import { ChatMessage, ServiceDetails } from '../types';
-import { ModelResponse } from './ModelResponse';
+import { PlainTextResponse } from './PlainTextResponse';
 
 interface ChatHistoryProps {
   messages: ChatMessage[];
   isLoading: boolean;
 }
+
+// Fungsi untuk memproses teks dan menambahkan bold pada judul paragraf
+const processText = (text: string): string => {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Ganti **teks** dengan <strong>teks</strong>
+    .replace(/^\* /gm, '');  // Hapus * di awal baris jika ada
+};
 
 const UserMessage: React.FC<{ content: string }> = ({ content }) => (
   <div className="flex justify-end animate-slide-in-right">
@@ -20,23 +26,24 @@ const ModelMessage: React.FC<{ content: string | ServiceDetails; isStreaming?: b
   <div className="flex justify-start animate-slide-in-left">
     <div className="glass-effect text-gray-800 px-3 sm:px-4 md:px-5 py-2.5 sm:py-3 md:py-4 rounded-2xl sm:rounded-3xl rounded-bl-md max-w-4xl w-full shadow-lg border border-blue-100">
       {typeof content === 'string' ? (
-        <p className="leading-snug sm:leading-relaxed text-xs sm:text-sm md:text-base break-words">
-          {content}
-          {isStreaming && <span className="inline-block w-1.5 h-4 sm:h-5 bg-blue-500 ml-1 animate-pulse"></span>}
-        </p>
+        <div
+          className="leading-snug sm:leading-relaxed text-xs sm:text-sm md:text-base break-words whitespace-pre-wrap"
+          dangerouslySetInnerHTML={{ __html: processText(content) }}
+        />
       ) : (
-        <ModelResponse data={content} />
+        <PlainTextResponse data={content} />
       )}
+      {isStreaming && <span className="inline-block w-1.5 h-4 sm:h-5 bg-blue-500 ml-1 animate-pulse"></span>}
     </div>
   </div>
 );
 
 const ErrorMessage: React.FC<{ content: string }> = ({ content }) => (
-    <div className="flex justify-start animate-slide-in-left">
-      <div className="bg-gradient-to-br from-red-50 to-red-100 text-red-700 px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-3 rounded-2xl sm:rounded-3xl rounded-bl-md max-w-lg shadow-lg border-2 border-red-200">
-        <div className="flex items-center">
-          <span className="text-base sm:text-lg md:text-xl mr-1 sm:mr-1.5 md:mr-2 flex-shrink-0">⚠️</span>
-          <p className="leading-snug sm:leading-relaxed text-xs sm:text-sm md:text-base break-words">{content}</p>
+  <div className="flex justify-start animate-slide-in-left">
+    <div className="bg-gradient-to-br from-red-50 to-red-100 text-red-700 px-3 sm:px-4 md:px-5 py-2 sm:py-2.5 md:py-3 rounded-2xl sm:rounded-3xl rounded-bl-md max-w-lg shadow-lg border-2 border-red-200">
+      <div className="flex items-center">
+        <span className="text-base sm:text-lg md:text-xl mr-1 sm:mr-1.5 md:mr-2 flex-shrink-0">⚠️</span>
+        <p className="leading-snug sm:leading-relaxed text-xs sm:text-sm md:text-base break-words">{content}</p>
         </div>
       </div>
     </div>
@@ -47,7 +54,12 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({ messages, isLoading })
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (endOfMessagesRef.current) {
+      // Tambahkan delay kecil untuk memastikan respons selesai di-render sebelum scroll
+      setTimeout(() => {
+        endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, 100);
+    }
   }, [messages, isLoading]);
 
   return (
@@ -63,7 +75,7 @@ export const ChatHistory: React.FC<ChatHistoryProps> = ({ messages, isLoading })
             return <UserMessage key={index} content={msg.content as string} />;
           case 'model':
             return (
-              <div key={index} className={animationClasses}>
+              <div key={index} className={`${animationClasses} ${isLastMessage && !isLoading ? 'animate-pulse-once' : ''}`}>
                  <ModelMessage content={msg.content} isStreaming={isStreamingMessage} />
               </div>
             );
